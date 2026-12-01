@@ -519,30 +519,29 @@ ln -sfnT /fastpool/config/antigravity/config /root/.config/antigravity
 ln -sfnT /fastpool/config/orca/data /root/.config/orca
 ln -sfnT /fastpool/config/dev/workspace /root/workspace
 
-# Application downloads belong to initial provisioning, not redeploys.
-if [[ "$SKIP_CREATION" == "false" ]]; then
-    # Claude Code and Antigravity CLI are the coding agents; Orca runs the
-    # headless server and paired web UI. The Hindsight plugin wires both agents
-    # to the memory server; dev-terminal.sh writes its settings and API token.
-    curl -fsSL https://claude.ai/install.sh | bash
-    curl -fsSL https://antigravity.google/cli/install.sh | bash
+# Install the Orca updater script for both initial provisioning and scheduled updates.
+cat <<\ORCA_UPDATE > /usr/local/bin/orca-update
+#!/usr/bin/env bash
+set -euo pipefail
 
-    orca_arch=$(dpkg --print-architecture)
-    case "$orca_arch" in
-        amd64) orca_manifest_name="latest-linux.yml" ;;
-        arm64) orca_manifest_name="latest-linux-arm64.yml" ;;
-        *)
-            echo "Unsupported architecture for Orca: $orca_arch" >&2
-            exit 1
-            ;;
-    esac
-    orca_tmp=$(mktemp -d /tmp/orca-install.XXXXXX)
-    cleanup_orca_tmp() { rm -rf "${orca_tmp:-}"; }
-    trap cleanup_orca_tmp EXIT
-    curl -fsSL "https://github.com/stablyai/orca/releases/latest/download/${orca_manifest_name}" \
-        -o "$orca_tmp/manifest.yml"
-    read -r orca_version orca_deb_name orca_sha512 < <(
-        python3 - "$orca_tmp/manifest.yml" "$orca_arch" <<\ORCA_META
+orca_arch=$(dpkg --print-architecture)
+case "$orca_arch" in
+    amd64) orca_manifest_name="latest-linux.yml" ;;
+    arm64) orca_manifest_name="latest-linux-arm64.yml" ;;
+    *)
+        echo "Unsupported architecture for Orca: $orca_arch" >&2
+        exit 1
+        ;;
+esac
+
+orca_tmp=$(mktemp -d /tmp/orca-install.XXXXXX)
+cleanup_orca_tmp() { rm -rf "${orca_tmp:-}"; }
+trap cleanup_orca_tmp EXIT
+
+curl -fsSL "https://github.com/stablyai/orca/releases/latest/download/${orca_manifest_name}" \
+    -o "$orca_tmp/manifest.yml"
+read -r orca_version orca_deb_name orca_sha512 < <(
+    python3 - "$orca_tmp/manifest.yml" "$orca_arch" <<\ORCA_META
 import sys, yaml
 manifest = yaml.safe_load(open(sys.argv[1], encoding="utf-8"))
 suffix = f"_{sys.argv[2]}.deb"
@@ -551,10 +550,17 @@ if not manifest.get("version") or not entry or not entry.get("sha512"):
     raise SystemExit("Could not find Orca .deb entry in release manifest")
 print(manifest["version"], entry["url"], entry["sha512"])
 ORCA_META
-    )
-    curl -fsSL "https://github.com/stablyai/orca/releases/download/v${orca_version}/${orca_deb_name}" \
-        -o "$orca_tmp/$orca_deb_name"
-    python3 - "$orca_tmp/$orca_deb_name" "$orca_sha512" <<\ORCA_VERIFY
+)
+
+installed_status=$(dpkg-query -W -f="\${Status} \${Version}" orca-ide 2>/dev/null || true)
+if [[ "$installed_status" == "install ok installed $orca_version" ]]; then
+    echo "Orca is already up to date ($orca_version)"
+    exit 0
+fi
+
+curl -fsSL "https://github.com/stablyai/orca/releases/download/v${orca_version}/${orca_deb_name}" \
+    -o "$orca_tmp/$orca_deb_name"
+python3 - "$orca_tmp/$orca_deb_name" "$orca_sha512" <<\ORCA_VERIFY
 import base64, hashlib, sys
 h = hashlib.sha512()
 with open(sys.argv[1], "rb") as fh:
@@ -564,20 +570,36 @@ actual = base64.b64encode(h.digest()).decode("ascii")
 if actual != sys.argv[2]:
     raise SystemExit(f"Orca .deb SHA-512 mismatch: {actual} != {sys.argv[2]}")
 ORCA_VERIFY
-    DEBIAN_FRONTEND=noninteractive apt-get update -qq
-    DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "$orca_tmp/$orca_deb_name"
-    cleanup_orca_tmp
-    trap - EXIT
 
+DEBIAN_FRONTEND=noninteractive apt-get update -qq
+DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "$orca_tmp/$orca_deb_name"
+
+if systemctl is-active --quiet orca; then
+    systemctl restart orca
+fi
+ORCA_UPDATE
+chmod 0755 /usr/local/bin/orca-update
+
+# Application downloads belong to initial provisioning, not redeploys.
+if [[ "$SKIP_CREATION" == "false" ]]; then
+    # Claude Code and Antigravity CLI are the coding agents; Orca runs the
+    # headless server and paired web UI. The Hindsight plugin wires both agents
+    # to the memory server; dev-terminal.sh writes its settings and API token.
+    curl -fsSL https://claude.ai/install.sh | bash
+    curl -fsSL https://antigravity.google/cli/install.sh | bash
+
+    /usr/local/bin/orca-update
+
+    sops_arch=$(dpkg --print-architecture)
     sops_tmp=$(mktemp -d /tmp/sops-install.XXXXXX)
     cleanup_sops_tmp() { rm -rf "${sops_tmp:-}"; }
     trap cleanup_sops_tmp EXIT
     sops_tag=$(curl -fsSLI -o /dev/null -w "%{url_effective}" https://github.com/getsops/sops/releases/latest)
     sops_tag="${sops_tag##*/}"
     sops_url="https://github.com/getsops/sops/releases/download/${sops_tag}"
-    curl -fsSL "$sops_url/sops-${sops_tag}.linux.${orca_arch}" -o "$sops_tmp/sops"
+    curl -fsSL "$sops_url/sops-${sops_tag}.linux.${sops_arch}" -o "$sops_tmp/sops"
     curl -fsSL "$sops_url/sops-${sops_tag}.checksums.txt" -o "$sops_tmp/sops.checksums"
-    sops_sha256=$(awk -v name="sops-${sops_tag}.linux.${orca_arch}" "\$2 == name { print \$1 }" "$sops_tmp/sops.checksums")
+    sops_sha256=$(awk -v name="sops-${sops_tag}.linux.${sops_arch}" "\$2 == name { print \$1 }" "$sops_tmp/sops.checksums")
     echo "$sops_sha256  $sops_tmp/sops" | sha256sum -c --quiet -
     install -m 0755 "$sops_tmp/sops" /usr/local/bin/sops
     cleanup_sops_tmp
@@ -621,23 +643,55 @@ RestartSec=3
 [Install]
 WantedBy=multi-user.target"
 
+orca_update_service="[Unit]
+Description=Update Orca headless runtime server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/orca-update"
+
+orca_update_timer="[Unit]
+Description=Check for Orca updates daily
+
+[Timer]
+OnCalendar=*-*-* 04:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target"
+
+systemd_changed=false
 orca_unit_changed=false
 if [[ ! -f /etc/systemd/system/orca.service || "$(</etc/systemd/system/orca.service)" != "$orca_unit" ]]; then
     printf "%s\n" "$orca_unit" > /etc/systemd/system/orca.service
     orca_unit_changed=true
+    systemd_changed=true
+fi
+if [[ ! -f /etc/systemd/system/orca-update.service || "$(</etc/systemd/system/orca-update.service)" != "$orca_update_service" ]]; then
+    printf "%s\n" "$orca_update_service" > /etc/systemd/system/orca-update.service
+    systemd_changed=true
+fi
+if [[ ! -f /etc/systemd/system/orca-update.timer || "$(</etc/systemd/system/orca-update.timer)" != "$orca_update_timer" ]]; then
+    printf "%s\n" "$orca_update_timer" > /etc/systemd/system/orca-update.timer
+    systemd_changed=true
 fi
 
-# Restarting Orca interrupts active connections; reload only when the unit file changes.
-if [[ "$orca_unit_changed" == true ]]; then
+# Restarting Orca interrupts active connections; reload only when unit files change.
+if [[ "$systemd_changed" == true ]]; then
     systemctl daemon-reload
 fi
 systemctl enable --now orca
 if [[ "$orca_unit_changed" == true ]]; then
     systemctl restart orca
 fi
+systemctl enable --now orca-update.timer
 
 systemctl is-enabled orca >/dev/null 2>&1
 systemctl is-active orca >/dev/null 2>&1
+systemctl is-enabled orca-update.timer >/dev/null 2>&1
+systemctl is-active orca-update.timer >/dev/null 2>&1
 '
     print_success "Dev CLI applications reconciled"
 fi
