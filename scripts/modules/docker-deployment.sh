@@ -251,6 +251,14 @@ setup_media_permissions() {
     prepare_host_directory /fastpool/config/tdarr/configs
     prepare_host_directory /fastpool/config/tdarr/logs
     prepare_host_directory /datapool/media/library/.tdarr-cache
+
+    # PigeonPod directories (SQLite/config on fastpool, media/staging on datapool)
+    prepare_host_directory /fastpool/config/pigeonpod 0700
+    prepare_host_directory /fastpool/config/pigeonpod/logs 0700
+    prepare_host_directory /datapool/media/pigeonpod
+    prepare_host_directory /datapool/media/pigeonpod/audio
+    prepare_host_directory /datapool/media/pigeonpod/video
+    prepare_host_directory /datapool/media/pigeonpod/tmp
 }
 
 setup_gaming_permissions() {

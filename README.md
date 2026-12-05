@@ -165,7 +165,7 @@ Provides local DNS, split DNS, reverse proxying, and the Cloudflare Tunnel endpo
 
 ### Media — LXC 101
 
-**Services:** Jellyfin, Immich, Sonarr, Radarr, Bazarr, Seerr, Prowlarr, qBittorrent, FlareSolverr, Profilarr, Tdarr, Cleanuparr
+**Services:** Jellyfin, Immich, Sonarr, Radarr, Bazarr, Seerr, Prowlarr, qBittorrent, FlareSolverr, Profilarr, Tdarr, Cleanuparr, PigeonPod
 
 Media and photo workloads run here. Selected services use NVIDIA GPU acceleration. Application databases and internal dependencies use dedicated Docker networks where applicable.
 

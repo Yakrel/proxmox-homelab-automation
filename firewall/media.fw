@@ -8,7 +8,7 @@ ipfilter: 1
 # Reverse Proxy Ingress from Gateway NPM (192.168.1.100)
 # 2283: Immich Server | 5055: Jellyseerr | 6767: Bazarr     | 6868: Profilarr
 # 7878: Radarr        | 8080: qBittorrent Web UI | 8096: Jellyfin   | 8265: Tdarr Web UI
-# 8989: Sonarr        | 9696: Prowlarr  | 11011: Cleanuparr
+# 8834: PigeonPod     | 8989: Sonarr     | 9696: Prowlarr   | 11011: Cleanuparr
 IN ACCEPT -source 192.168.1.100 -p tcp -dport 2283
 IN ACCEPT -source 192.168.1.100 -p tcp -dport 5055
 IN ACCEPT -source 192.168.1.100 -p tcp -dport 6767
@@ -17,6 +17,7 @@ IN ACCEPT -source 192.168.1.100 -p tcp -dport 7878
 IN ACCEPT -source 192.168.1.100 -p tcp -dport 8080
 IN ACCEPT -source 192.168.1.100 -p tcp -dport 8096
 IN ACCEPT -source 192.168.1.100 -p tcp -dport 8265
+IN ACCEPT -source 192.168.1.100 -p tcp -dport 8834
 IN ACCEPT -source 192.168.1.100 -p tcp -dport 8989
 IN ACCEPT -source 192.168.1.100 -p tcp -dport 9696
 IN ACCEPT -source 192.168.1.100 -p tcp -dport 11011
@@ -29,6 +30,7 @@ IN ACCEPT -source 192.168.1.103 -p tcp -dport 7878
 IN ACCEPT -source 192.168.1.103 -p tcp -dport 8080
 IN ACCEPT -source 192.168.1.103 -p tcp -dport 8096
 IN ACCEPT -source 192.168.1.103 -p tcp -dport 8265
+IN ACCEPT -source 192.168.1.103 -p tcp -dport 8834
 IN ACCEPT -source 192.168.1.103 -p tcp -dport 8989
 IN ACCEPT -source 192.168.1.103 -p tcp -dport 9696
 IN ACCEPT -source 192.168.1.103 -p tcp -dport 11011

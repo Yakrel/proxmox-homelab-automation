@@ -491,6 +491,44 @@ services:
         tag: "{{.Name}}"
         labels: "com.docker.compose.service,com.docker.compose.project"
 
+  pigeonpod:
+    image: ghcr.io/aizhimou/pigeon-pod:latest
+    container_name: pigeonpod
+    mem_limit: 2g
+    environment:
+      - TZ=Europe/Istanbul
+      - JAVA_OPTS=-Dfile.encoding=UTF-8 -Duser.timezone=Europe/Istanbul -XX:MaxRAMPercentage=75.0
+      - "SPRING_DATASOURCE_URL=jdbc:sqlite:/data/pigeon-pod.db?journal_mode=WAL&synchronous=NORMAL&cache_size=10000&temp_store=memory&busy_timeout=3000"
+      - PIGEON_LOG_FILE=/data/logs/pigeon-pod.log
+      - PIGEON_LOG_MAX_HISTORY=7
+      - PIGEON_LOG_TOTAL_SIZE_CAP=200MB
+    volumes:
+      # Keep database, runtime configs, and managed yt-dlp on fastpool (backed up),
+      # while placing downloaded media and staging temp files on datapool.
+      - /fastpool/config/pigeonpod:/data
+      - /datapool/media/pigeonpod/audio:/data/audio
+      - /datapool/media/pigeonpod/video:/data/video
+      - /datapool/media/pigeonpod/tmp:/tmp/pigeon-pod
+    ports:
+      - "8834:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/auth/status', timeout=5)\""]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    networks:
+      - media-net
+    restart: unless-stopped
+    stop_grace_period: 30s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+        tag: "{{.Name}}"
+        labels: "com.docker.compose.service,com.docker.compose.project"
+
   watchtower:
     image: nickfedor/watchtower:latest
     container_name: watchtower
