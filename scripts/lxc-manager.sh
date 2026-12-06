@@ -623,7 +623,9 @@ orca-ide --version
 # web client behind NPM (code.byetgin.com) and direct Tailscale/LAN clients.
 # --no-pairing keeps pairing tokens out of systemd logs; pair devices on demand
 # with `orca-ide pair`. IS_SANDBOX=1 lets Claude Code run with
-# --dangerously-skip-permissions as root inside this container.
+# --dangerously-skip-permissions as root inside this container. KillMode=process
+# stops only the supervisor on restart so the terminal daemon and live sessions
+# survive upgrades.
 orca_unit="[Unit]
 Description=Orca headless runtime server
 After=network-online.target
@@ -639,6 +641,8 @@ WorkingDirectory=/root/workspace
 ExecStart=/usr/bin/orca-ide serve --supervise --no-pairing --bind 0.0.0.0 --port 6768 --pairing-address 192.168.1.105
 Restart=on-failure
 RestartSec=3
+TimeoutStopSec=90
+KillMode=process
 
 [Install]
 WantedBy=multi-user.target"
