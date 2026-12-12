@@ -102,6 +102,13 @@ if ip link show tailscale0 &>/dev/null; then
     # also lets the LXC firewall rules decide, instead of the ts-forward mark ACCEPT.
     iptables -t mangle -C FORWARD -m physdev --physdev-is-bridged -j MARK --set-xmark 0x0/0xff0000 2>/dev/null || \
     iptables -t mangle -A FORWARD -m physdev --physdev-is-bridged -j MARK --set-xmark 0x0/0xff0000
+
+    # Forward Hindsight API traffic arriving on the host's own Tailscale IP (tcp/8888)
+    # to lxc-ai (192.168.1.104:8888). Clients like the work PC (tag:work) can then run
+    # with --accept-routes=false so Tailscale never overrides the local 192.168.1.0/24
+    # LAN route while still reaching Hindsight through the existing SNAT + ai.fw rule.
+    iptables -t nat -C PREROUTING -i tailscale0 -m addrtype --dst-type LOCAL -p tcp --dport 8888 -j DNAT --to-destination 192.168.1.104:8888 2>/dev/null || \
+    iptables -t nat -A PREROUTING -i tailscale0 -m addrtype --dst-type LOCAL -p tcp --dport 8888 -j DNAT --to-destination 192.168.1.104:8888
 fi
 EOF
 

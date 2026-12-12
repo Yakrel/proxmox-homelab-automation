@@ -89,7 +89,7 @@ Tailscale provides private access to the Proxmox host and the `192.168.1.0/24` h
 The repository depends on this cloud-managed Tailscale policy, which is not stored here and must be maintained in the Tailscale admin console:
 
 - Personal devices (`autogroup:member`) have full access to the tailnet and the subnet route.
-- The work PC carries `tag:work`, which has exactly one grant: `192.168.1.104` on `tcp:8888` (Hindsight API, per-project banks named after the project directory). `tag:work` is listed in `tagOwners`, and a `tests` block asserts that it cannot reach the Proxmox host, the gateway NPM admin or any other LXC port.
+- The work PC carries `tag:work`, which has exactly one grant: the Proxmox host's Tailscale IP (`pve01`) on `tcp:8888` (Hindsight API, per-project banks named after the project directory). The work PC connects with `--accept-routes=false` so Tailscale does not override local `192.168.1.0/24` LAN routing when on the home network, and the Proxmox host DNATs `tailscale0` `tcp:8888` to `192.168.1.104:8888`. `tag:work` is listed in `tagOwners`, and a `tests` block asserts that it cannot reach the Proxmox host web UI/SSH, the gateway NPM admin, or any other LXC port.
 
 Tailnet clients reach the LAN through the PVE host, which masquerades them as `192.168.1.10`. LXC firewall rules therefore see `192.168.1.10`, not the client. The Tailscale policy is the only filter for host-level services: tailscaled's `ts-input` chain accepts everything arriving on `tailscale0`, so the host firewall and its `management` IP set do not apply to the Proxmox web UI or SSH when reached through the tailnet.
 
@@ -99,7 +99,7 @@ LXC inbound traffic is generally default-deny. Required source/port combinations
 
 Each LXC also has the PVE IP filter enabled, so a guest cannot send traffic with another guest's source address. The host firewall restricts SSH, the Proxmox web UI, and SPICE to the `management` IP set in `/etc/pve/firewall/cluster.fw` for LAN clients (not for the tailnet, see Remote administration), and sshd accepts root logins only from Sshwifty (desktop LXC) and loopback. Both are written by the host helper menu's security option, not by the per-stack deployment. Tailscale SSH is enabled by the Tailscale host setup script and is handled by tailscaled, so it is unaffected by the sshd restriction.
 
-The Tailscale host setup script also installs a mangle `FORWARD` rule that clears Tailscale's packet mark once a packet is bridged to an LXC. Without it, an LXC with `firewall=1` sits behind a firewall bridge, the packet is masqueraded a second time to the host's Tailscale address, and the LXC replies to an address it cannot route. With it, LXC firewall rules are evaluated for tailnet clients as well. The AI LXC allows `192.168.1.10` to the Hindsight API on `8888` for that reason.
+The Tailscale host setup script also installs a mangle `FORWARD` rule that clears Tailscale's packet mark once a packet is bridged to an LXC, and a `nat PREROUTING` DNAT rule that forwards `tailscale0` traffic addressed to the host on `tcp:8888` to `192.168.1.104:8888`. Without the mark-clearing rule, an LXC with `firewall=1` sits behind a firewall bridge, the packet is masqueraded a second time to the host's Tailscale address, and the LXC replies to an address it cannot route. With it, LXC firewall rules are evaluated for tailnet clients as well. The AI LXC allows `192.168.1.10` to the Hindsight API on `8888` for that reason.
 
 ---
 
