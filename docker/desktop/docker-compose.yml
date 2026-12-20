@@ -123,33 +123,33 @@ services:
         tag: "{{.Name}}"
         labels: "com.docker.compose.service,com.docker.compose.project"
 
-  guacd:
-    image: guacamole/guacd:latest
-    container_name: guacd
+  cortendesk:
+    image: ghcr.io/marcpope/cortendesk:latest
+    container_name: cortendesk
     restart: unless-stopped
-    networks:
-      - desktop-net
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "10m"
-        max-file: "3"
-        tag: "{{.Name}}"
-        labels: "com.docker.compose.service,com.docker.compose.project"
-
-  guacamole:
-    image: guacamole/guacamole:latest
-    container_name: guacamole
-    restart: unless-stopped
+    stop_grace_period: 30s
     ports:
       - "8080:8080"
+      - "21115:21115"
+      - "21116:21116"
+      - "21116:21116/udp"
+      - "21117:21117"
     environment:
-      - GUACD_HOSTNAME=guacd
-      - WEBAPP_CONTEXT=ROOT
+      - TZ=Europe/Istanbul
+      - APP_URL=https://remote.byetgin.com
+      - CORTENDESK_ID_SERVER=192.168.1.103:21116
+      - CORTENDESK_RELAY_SERVER=192.168.1.103:21117
+      - CORTENDESK_WS_ID_URL=wss://remote.byetgin.com/ws/id
+      - CORTENDESK_WS_RELAY_URL=wss://remote.byetgin.com/ws/relay
+      - CORTENDESK_FPM_MAX_CHILDREN=8
     volumes:
-      - /fastpool/config/guacamole:/etc/guacamole:ro
-    depends_on:
-      - guacd
+      - /fastpool/config/cortendesk:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS --noproxy '*' -o /dev/null http://127.0.0.1:8080/health/live"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     networks:
       - desktop-net
     logging:

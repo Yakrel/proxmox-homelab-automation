@@ -177,9 +177,9 @@ Contains download, file-sharing, utility, monitoring, and backup-related service
 
 ### Desktop — LXC 103
 
-**Services:** Homepage, Desktop Workspace, Guacamole, Sshwifty, CouchDB, Vaultwarden, Desktop OTP Gate, Radicale
+**Services:** Homepage, Desktop Workspace, CortenDesk, Sshwifty, CouchDB, Vaultwarden, Desktop OTP Gate, Radicale
 
-Provides the browser-based remote workspace and supporting personal services.
+Provides the browser-based remote workspace, CortenDesk self-hosted RustDesk server/console, and supporting personal services.
 
 ### AI — LXC 104
 

@@ -183,26 +183,10 @@ setup_couchdb_config() {
     prepare_host_directory /fastpool/config/couchdb/local.d
 }
 
-# Setup Guacamole configuration from template
-setup_guacamole_config() {
-    prepare_host_directory /fastpool/config/guacamole
-    prepare_host_directory /fastpool/config/guacamole/extensions
-
-    local quickconnect_jar="/fastpool/config/guacamole/extensions/guacamole-auth-quickconnect-1.5.5.jar"
-    if [[ ! -f "$quickconnect_jar" ]]; then
-        local qc_tmp
-        qc_tmp=$(mktemp /fastpool/config/guacamole/extensions/quickconnect.XXXXXX)
-        register_runtime_temp_file "$qc_tmp"
-        if curl -fsSL "https://archive.apache.org/dist/guacamole/1.5.5/binary/guacamole-auth-quickconnect-1.5.5.tar.gz" | tar -xz -O "guacamole-auth-quickconnect-1.5.5/guacamole-auth-quickconnect-1.5.5.jar" > "$qc_tmp"; then
-            chown 101000:101000 "$qc_tmp"
-            chmod 0644 "$qc_tmp"
-            mv -f "$qc_tmp" "$quickconnect_jar"
-        else
-            rm -f "$qc_tmp"
-            print_error "Failed to download guacamole-auth-quickconnect extension"
-            return 1
-        fi
-    fi
+# Prepare CortenDesk data directory owned by Alpine www-data (UID/GID 82 -> host
+# 100082:100082) so Fast Redeploy preserves write access to the live SQLite DB.
+setup_cortendesk_config() {
+    install -d -o 100082 -g 100082 -m 0700 /fastpool/config/cortendesk
 }
 
 
@@ -280,7 +264,7 @@ prepare_docker_stack() {
             setup_desktop_permissions
             setup_homepage_config
             setup_couchdb_config
-            setup_guacamole_config
+            setup_cortendesk_config
             setup_sshwifty_config
             ;;
         utility)
