@@ -285,13 +285,13 @@ services:
         tag: "{{.Name}}"
         labels: "com.docker.compose.service,com.docker.compose.project"
 
-  # Immich services track the v3 major release channel so server and machine
+  # Immich services track the v4 major release channel so server and machine
   # learning components stay aligned. Digest-pinned data services still require
   # reviewing the upstream Compose file when Immich changes its dependencies.
   # Reference: https://github.com/immich-app/immich/releases/latest/download/docker-compose.yml
   immich-server:
     container_name: immich-server
-    image: ghcr.io/immich-app/immich-server:v3
+    image: ghcr.io/immich-app/immich-server:v4
     user: "1000:1000"
     environment:
       - DB_USERNAME=postgres
@@ -301,6 +301,7 @@ services:
       - NVIDIA_DRIVER_CAPABILITIES=compute,video,utility
     volumes:
       - /datapool/photos/immich:/data
+      - /fastpool/config/immich/server-cache:/cache
       - /etc/localtime:/etc/localtime:ro
     runtime: nvidia
     deploy:
@@ -336,7 +337,7 @@ services:
   immich-machine-learning:
     container_name: immich-machine-learning
     mem_limit: 6g
-    image: ghcr.io/immich-app/immich-machine-learning:v3-cuda
+    image: ghcr.io/immich-app/immich-machine-learning:v4-cuda
     user: "1000:1000"
     volumes:
       - /fastpool/config/immich/cache:/cache
@@ -370,9 +371,9 @@ services:
 
   redis:
     container_name: immich-redis
-    image: docker.io/valkey/valkey:9@sha256:4963247afc4cd33c7d3b2d2816b9f7f8eeebab148d29056c2ca4d7cbc966f2d9
+    image: docker.io/valkey/valkey:9@sha256:3add1a336a920ea54770a001ab6feb3da5fceea96a40373a3a2cd469b815f0b7
     healthcheck:
-      test: redis-cli ping || exit 1
+      test: redis-cli ping | grep -q PONG || exit 1
     networks:
       - immich-data-net
     restart: unless-stopped
@@ -387,7 +388,7 @@ services:
   database:
     container_name: immich-database
     mem_limit: 2g
-    image: ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:bcf63357191b76a916ae5eb93464d65c07511da41e3bf7a8416db519b40b1c23
+    image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0@sha256:a1c18549fff597b92a7b7dbe25aac3f0a284195b2ca49d89a5fb15a1a226e0c3
     user: "1000:1000"
     environment:
       POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be defined}

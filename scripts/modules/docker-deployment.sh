@@ -228,6 +228,7 @@ setup_media_permissions() {
     prepare_host_directory /fastpool/config/immich
     prepare_host_directory /fastpool/config/immich/postgres 0700
     prepare_host_directory /fastpool/config/immich/cache
+    prepare_host_directory /fastpool/config/immich/server-cache
 
     # Tdarr directories
     prepare_host_directory /fastpool/config/tdarr
