@@ -28,6 +28,7 @@ setup_desktop_permissions() {
     prepare_host_directory /fastpool/config/radicale
     prepare_host_directory /fastpool/config/radicale/config
     prepare_host_directory /fastpool/config/radicale/data
+    prepare_host_directory /fastpool/config/trilium 0700
 }
 
 

@@ -312,3 +312,25 @@ services:
         max-file: "3"
         tag: "{{.Name}}"
         labels: "com.docker.compose.service,com.docker.compose.project"
+
+  trilium:
+    image: triliumnext/trilium:latest
+    container_name: trilium
+    restart: unless-stopped
+    stop_grace_period: 30s
+    user: "1000:1000"
+    ports:
+      - "8085:8080"
+    volumes:
+      - /fastpool/config/trilium:/home/node/trilium-data
+    environment:
+      - TZ=Europe/Istanbul
+    networks:
+      - desktop-net
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+        tag: "{{.Name}}"
+        labels: "com.docker.compose.service,com.docker.compose.project"

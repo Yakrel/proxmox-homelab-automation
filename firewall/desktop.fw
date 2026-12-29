@@ -10,6 +10,7 @@ ipfilter: 1
 # 8080: CortenDesk Console, API & WS   | 7079: Desktop Workspace OTP Gate
 # 5984: CouchDB (Obsidian LiveSync)    | 8201: Vaultwarden Password Manager
 # 7681: Sshwifty Web Terminal          | 5232: Radicale CalDAV/CardDAV
+# 8085: TriliumNext Notes & Tasks
 IN ACCEPT -source 192.168.1.100 -p tcp -dport 3000
 IN ACCEPT -source 192.168.1.100 -p tcp -dport 5800
 IN ACCEPT -source 192.168.1.100 -p tcp -dport 8080
@@ -18,6 +19,7 @@ IN ACCEPT -source 192.168.1.100 -p tcp -dport 5984
 IN ACCEPT -source 192.168.1.100 -p tcp -dport 8201
 IN ACCEPT -source 192.168.1.100 -p tcp -dport 7681
 IN ACCEPT -source 192.168.1.100 -p tcp -dport 5232
+IN ACCEPT -source 192.168.1.100 -p tcp -dport 8085
 # CortenDesk RustDesk ID/Relay Server from LAN & Tailscale Subnet Router (192.168.1.0/24)
 # 21115: hbbs NAT test | 21116: hbbs signalling (TCP+UDP) | 21117: hbbr relay
 IN ACCEPT -source 192.168.1.0/24 -p tcp -dport 21115
