@@ -188,7 +188,18 @@ services:
     ports:
       - "8201:80"
     environment:
+      - DOMAIN=https://vaultwarden.byetgin.com
       - SIGNUPS_ALLOWED=false
+      - INVITATIONS_ALLOWED=false
+      - SHOW_PASSWORD_HINT=false
+      - TRASH_AUTO_DELETE_DAYS=30
+      - LOGIN_RATELIMIT_SECONDS=60
+      - LOGIN_RATELIMIT_MAX_BURST=10
+      - PUSH_ENABLED=true
+      - PUSH_INSTALLATION_ID=${VAULTWARDEN_PUSH_INSTALLATION_ID:?VAULTWARDEN_PUSH_INSTALLATION_ID must be defined}
+      - PUSH_INSTALLATION_KEY=${VAULTWARDEN_PUSH_INSTALLATION_KEY:?VAULTWARDEN_PUSH_INSTALLATION_KEY must be defined}
+      - PUSH_RELAY_URI=https://api.bitwarden.eu
+      - PUSH_IDENTITY_URI=https://identity.bitwarden.eu
       - TZ=Europe/Istanbul
     volumes:
       - /fastpool/config/vaultwarden:/data
