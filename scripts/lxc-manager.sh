@@ -660,7 +660,7 @@ orca_update_timer="[Unit]
 Description=Check for Orca updates daily
 
 [Timer]
-OnCalendar=*-*-* 04:00:00
+OnCalendar=*-*-* 02:00:00
 Persistent=true
 
 [Install]
