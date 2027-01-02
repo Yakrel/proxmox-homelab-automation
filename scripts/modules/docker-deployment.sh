@@ -25,9 +25,7 @@ setup_desktop_permissions() {
     prepare_host_directory /fastpool/config/desktop-workspace
     prepare_host_directory /fastpool/config/desktop-workspace/.config
     prepare_host_directory /fastpool/config/vaultwarden
-    prepare_host_directory /fastpool/config/radicale
-    prepare_host_directory /fastpool/config/radicale/config
-    prepare_host_directory /fastpool/config/radicale/data
+    prepare_host_directory /fastpool/config/rustdesk 0700
     prepare_host_directory /fastpool/config/trilium 0700
 }
 
@@ -177,20 +175,6 @@ setup_ai_permissions() {
 
 
 
-# Setup CouchDB directories and configuration
-setup_couchdb_config() {
-    prepare_host_directory /fastpool/config/couchdb
-    prepare_host_directory /fastpool/config/couchdb/data
-    prepare_host_directory /fastpool/config/couchdb/local.d
-}
-
-# Prepare CortenDesk data directory owned by Alpine www-data (UID/GID 82 -> host
-# 100082:100082) so Fast Redeploy preserves write access to the live SQLite DB.
-setup_cortendesk_config() {
-    install -d -o 100082 -g 100082 -m 0700 /fastpool/config/cortendesk
-}
-
-
 # Prepare each media stack bind root without recursively touching app data.
 setup_media_permissions() {
     local app
@@ -265,8 +249,6 @@ prepare_docker_stack() {
         desktop)
             setup_desktop_permissions
             setup_homepage_config
-            setup_couchdb_config
-            setup_cortendesk_config
             setup_sshwifty_config
             ;;
         utility)

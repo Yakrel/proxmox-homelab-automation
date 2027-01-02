@@ -123,33 +123,22 @@ services:
         tag: "{{.Name}}"
         labels: "com.docker.compose.service,com.docker.compose.project"
 
-  cortendesk:
-    image: ghcr.io/marcpope/cortendesk:latest
-    container_name: cortendesk
+  rustdesk-server:
+    image: rustdesk/rustdesk-server-s6:latest
+    container_name: rustdesk-server
     restart: unless-stopped
     stop_grace_period: 30s
     ports:
-      - "8080:8080"
       - "21115:21115"
       - "21116:21116"
       - "21116:21116/udp"
       - "21117:21117"
     environment:
       - TZ=Europe/Istanbul
-      - APP_URL=https://remote.byetgin.com
-      - CORTENDESK_ID_SERVER=192.168.1.103:21116
-      - CORTENDESK_RELAY_SERVER=192.168.1.103:21117
-      - CORTENDESK_WS_ID_URL=wss://remote.byetgin.com/ws/id
-      - CORTENDESK_WS_RELAY_URL=wss://remote.byetgin.com/ws/relay
-      - CORTENDESK_FPM_MAX_CHILDREN=8
+      - RELAY=192.168.1.103:21117
+      - ENCRYPTED_ONLY=1
     volumes:
-      - /fastpool/config/cortendesk:/data
-    healthcheck:
-      test: ["CMD-SHELL", "curl -fsS --noproxy '*' -o /dev/null http://127.0.0.1:8080/health/live"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 30s
+      - /fastpool/config/rustdesk:/data
     networks:
       - desktop-net
     logging:
@@ -181,37 +170,6 @@ services:
       - SNO_RATE_LIMIT_COUNT=5
       - SNO_RATE_LIMIT_LIFETIME=5
       - TZ=Europe/Istanbul
-    networks:
-      - desktop-net
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "10m"
-        max-file: "3"
-        tag: "{{.Name}}"
-        labels: "com.docker.compose.service,com.docker.compose.project"
-
-  couchdb:
-    image: couchdb:latest
-    container_name: couchdb-obsidian
-    restart: unless-stopped
-    stop_grace_period: 30s
-    user: "1000:1000"
-    ports:
-      - "5984:5984"
-    environment:
-      - COUCHDB_USER=${COUCHDB_USER:?CouchDB user must be defined}
-      - COUCHDB_PASSWORD=${COUCHDB_PASSWORD:?CouchDB password must be defined}
-      - TZ=Europe/Istanbul
-    volumes:
-      - /fastpool/config/couchdb/data:/opt/couchdb/data
-      - /fastpool/config/couchdb/local.d:/opt/couchdb/etc/local.d
-    healthcheck:
-      test: ["CMD-SHELL", "curl -f -u \"$${COUCHDB_USER}:$${COUCHDB_PASSWORD}\" http://localhost:5984/_up"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 40s
     networks:
       - desktop-net
     logging:
@@ -281,28 +239,6 @@ services:
       - 'WATCHTOWER_NOTIFICATION_TEMPLATE={{- if .Report -}}{{- with .Report -}}{{- if .Updated -}}{{len .Updated}} container updated:{{range .Updated}}{{"\n"}}- {{.Name}} ({{.ImageName}}): {{.CurrentImageID.ShortID}} -> {{.LatestImageID.ShortID}}{{end}}{{- end -}}{{- end -}}{{- end -}}'
       - WATCHTOWER_NO_STARTUP_MESSAGE=true
       - WATCHTOWER_NOTIFICATION_TITLE_TAG=lxc-desktop
-    networks:
-      - desktop-net
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "10m"
-        max-file: "3"
-        tag: "{{.Name}}"
-        labels: "com.docker.compose.service,com.docker.compose.project"
-
-  radicale:
-    image: ghcr.io/kozea/radicale:latest
-    container_name: radicale
-    restart: unless-stopped
-    ports:
-      - "5232:5232"
-    volumes:
-      - /fastpool/config/radicale/config:/etc/radicale:ro
-      - /fastpool/config/radicale/data:/var/lib/radicale
-    environment:
-      - TZ=Europe/Istanbul
-    user: "1000:1000"
     networks:
       - desktop-net
     logging:

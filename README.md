@@ -124,7 +124,7 @@ Custom container images used by this environment are maintained separately:
 
 | Image | Repository | Purpose |
 | --- | --- | --- |
-| `desktop-workspace` | [Yakrel/docker-desktop-workspace](https://github.com/Yakrel/docker-desktop-workspace) | Browser + Obsidian remote workspace |
+| `desktop-workspace` | [Yakrel/docker-desktop-workspace](https://github.com/Yakrel/docker-desktop-workspace) | Browser-based remote workspace |
 | `backrest-rclone` | [Yakrel/docker-backrest-rclone](https://github.com/Yakrel/docker-backrest-rclone) | Backrest with off-site mirror tooling |
 
 These images are built and published through GitHub Actions.
@@ -177,9 +177,9 @@ Contains download, file-sharing, utility, monitoring, and backup-related service
 
 ### Desktop — LXC 103
 
-**Services:** Homepage, Desktop Workspace, CortenDesk, Sshwifty, CouchDB, Vaultwarden, Desktop OTP Gate, Radicale, TriliumNext
+**Services:** Homepage, Desktop Workspace, RustDesk Server, Sshwifty, Vaultwarden, Desktop OTP Gate, TriliumNext
 
-Provides the browser-based remote workspace, CortenDesk self-hosted RustDesk server/console, and supporting personal services.
+Provides the browser-based remote workspace, self-hosted RustDesk ID/relay server (`hbbs`/`hbbr`), and supporting personal services.
 
 ### AI — LXC 104
 
